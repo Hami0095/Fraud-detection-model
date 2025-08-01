@@ -1,1 +1,5 @@
 fraud_detection_mvp/data/
+docker*
+fraud_detection_mvp/.env
+fraud_detection_mvp/.env.*
+*.sh
