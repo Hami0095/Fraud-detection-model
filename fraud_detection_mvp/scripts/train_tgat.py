@@ -82,24 +82,17 @@ class TransactionDataset(Dataset):
         self.edge_feats = np.hstack(
             [df[['amount_norm']].values, fmt, curr]).astype(np.float32)
 
-        # Static account features
+        # Static account features: use only numeric bank_norm to avoid huge one-hot
         acct_df = pd.read_csv(accounts_csv)
-        # Ensure bank_vals is always a Series
+        # compute normalized bank code
         if 'Bank' in acct_df.columns:
             bank_vals = acct_df['Bank']
         else:
             bank_vals = pd.Series(0, index=acct_df.index)
         acct_df['bank_norm'] = (
             bank_vals - bank_vals.mean()) / (bank_vals.std() or 1)
-        # One-hot encode any categorical static fields
-        cat_cols = [c for c in acct_df.columns if acct_df[c].dtype == object]
-        static_ohe = OneHotEncoder(
-            sparse_output=False, handle_unknown='ignore')
-        cat_feats = static_ohe.fit_transform(
-            acct_df[cat_cols]) if cat_cols else np.zeros((len(acct_df), 0))
-        static_numeric = acct_df[['bank_norm']].values.reshape(-1, 1)
-        static_feats = np.hstack(
-            [static_numeric, cat_feats]).astype(np.float32)
+        # static_feats: only bank_norm
+        static_feats = acct_df[['bank_norm']].values.astype(np.float32)
         self.static_dim = static_feats.shape[1]
         self.node_static = np.zeros(
             (num_nodes, self.static_dim), dtype=np.float32)
